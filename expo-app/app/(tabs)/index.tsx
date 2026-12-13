@@ -222,12 +222,12 @@ export default function ScanScreen() {
           <View style={styles.priceRow}>
             <View style={styles.priceCard}>
               <Text style={styles.priceLabel}>Actual Price</Text>
-              {scan.analysisResult.estimated_price ? (
-                <MaskedAmount amount={scan.analysisResult.estimated_price} style={styles.priceValue} />
-              ) : isFromHistory ? (
-                <Text style={styles.priceLoading}>N/A</Text>
-              ) : (
+              {scan.analysisResult.price_loading ? (
                 <Text style={styles.priceLoading}>Researching...</Text>
+              ) : scan.analysisResult.estimated_price ? (
+                <MaskedAmount amount={scan.analysisResult.estimated_price} style={styles.priceValue} />
+              ) : (
+                <Text style={styles.priceLoading}>N/A</Text>
               )}
             </View>
             <View style={styles.feelsLikeCard}>
