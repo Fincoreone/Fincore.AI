@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoonModal } from '../components/ComingSoonModal';
 import { BackArrowIcon } from '../components/icons';
 import { WaveBackground } from '../components/WaveBackground';
-import { AnimatedScreen } from '../components/AnimatedScreen';
 import { useTheme, type Theme } from '../contexts/ThemeContext';
 
 const highlights = [
@@ -28,7 +27,7 @@ export default function BankingScreen() {
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <AnimatedScreen style={styles.container}>
+    <View style={styles.container}>
       <WaveBackground prefix="banking" />
 
       <View style={[styles.header, { paddingTop: insets.top + 18 }]}> 
@@ -78,7 +77,7 @@ export default function BankingScreen() {
         featureKey="banking"
         description="Connect your bank accounts and see all your transactions in one place, categorised by your spending personality."
       />
-    </AnimatedScreen>
+    </View>
   );
 }
 
