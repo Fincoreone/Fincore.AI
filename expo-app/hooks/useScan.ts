@@ -28,6 +28,7 @@ export interface AnalysisResult {
   image_url?: string;
   scan_id?: string;
   estimated_price?: number;
+  price_loading?: boolean;
 }
 
 export interface PsychologyCost {
@@ -111,23 +112,25 @@ export function useScan({ userId }: UseScanOptions = {}): UseScanReturn {
 
         const result = { ...data.analysis!, scan_id: data.scan_id };
 
-        if (result.product_barcode) {
-          const { data: priceData } = await apiPost<PriceCheckResponse>('/price-check', {
-            barcode: result.product_barcode,
+        // Show the analysis now; the supermarket price can take 10 seconds
+        const barcode = result.product_barcode;
+        setAnalysisResult({ ...result, price_loading: !!barcode });
+
+        if (barcode) {
+          apiPost<PriceCheckResponse>('/price-check', {
+            barcode,
             user_id: userId,
+          }).then(({ data: priceData }) => {
+            setAnalysisResult((current) => {
+              // The user may have closed this scan or started another one
+              if (!current || current.scan_id !== result.scan_id) return current;
+              return {
+                ...current,
+                price_loading: false,
+                estimated_price: priceData?.cheapest_price ?? current.estimated_price,
+              };
+            });
           });
-          if (priceData?.success && priceData.cheapest_price != null) {
-            result.estimated_price = priceData.cheapest_price;
-          }
-        }
-
-        setAnalysisResult(result);
-
-        if (data.scan_id && userId) {
-          apiPost('/upload-scan-image', {
-            image_base64: base64,
-            scan_id: data.scan_id,
-          }).catch(() => {});
         }
 
         return result;
