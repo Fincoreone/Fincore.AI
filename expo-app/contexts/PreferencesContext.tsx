@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiFetch, apiPatch } from '../lib/api';
 import { setCurrencyPreference, setDateFormatPreference } from '../lib/format';
+import { setHapticsEnabled } from '../lib/haptics';
+import { setSoundsEnabled } from '../lib/sounds';
 import type { TextScale } from '../styles/theme';
 
 const PREFS_KEY = 'fincore_preferences';
@@ -55,6 +57,12 @@ export function PreferencesProvider({ children, userId }: PreferencesProviderPro
     setCurrencyPreference(prefs.currency);
     setDateFormatPreference(prefs.dateFormat);
   }, [prefs.currency, prefs.dateFormat]);
+
+  // Same idea for haptics and sounds, which are only needed on tap.
+  useEffect(() => {
+    setHapticsEnabled(prefs.hapticFeedback);
+    setSoundsEnabled(prefs.soundEffects);
+  }, [prefs.hapticFeedback, prefs.soundEffects]);
 
   // Hydrate from AsyncStorage first (instant, offline-safe), then
   // reconcile against the backend profile once we know who the user is.

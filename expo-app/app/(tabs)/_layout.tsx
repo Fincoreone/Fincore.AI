@@ -1,5 +1,5 @@
 import { Tabs, useRouter } from 'expo-router';
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { memo, useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Svg, { Path, Circle, Line } from 'react-native-svg';
 import { useUser } from '../../contexts/UserContext';
@@ -102,6 +102,12 @@ export default function TabsLayout() {
     }
   }, [isLoading, prefsLoaded, userName, userEmail, authProvider, hasCompletedOnboarding, prefs.defaultHomeTab, router]);
 
+  return <TabsNavigator />;
+}
+
+// Memoised so a preference change re-runs the checks above without redrawing
+// the tabs themselves.
+const TabsNavigator = memo(function TabsNavigator() {
   return (
     <Tabs
       screenOptions={{
@@ -132,6 +138,6 @@ export default function TabsLayout() {
       />
     </Tabs>
   );
-}
+});
 
 const makeStyles = (t: Theme) => StyleSheet.create({});
