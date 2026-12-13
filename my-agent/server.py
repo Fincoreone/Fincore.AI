@@ -16,6 +16,7 @@ if env_path.exists():
 
 import bcrypt
 import boto3
+from botocore.exceptions import ClientError
 from fastapi import FastAPI, HTTPException, Header, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -248,26 +249,42 @@ def save_message(
         "session_id": session_id,
     }
 
-    # Load existing history or create new
-    try:
-        obj = _s3().get_object(Bucket=bucket, Key=key)
-        history = json.loads(obj["Body"].read())
-        # Migrate old schema if needed
-        if "schema_version" not in history:
-            history["schema_version"] = 2
-    except Exception:
-        history = {"schema_version": 2, "messages": []}
+    # Load the history, add the message, save it back. If another message was
+    # saved in between, S3 rejects ours, so reload and try again.
+    for _ in range(5):
+        try:
+            obj = _s3().get_object(Bucket=bucket, Key=key)
+            history = json.loads(obj["Body"].read())
+            # Migrate old schema if needed
+            if "schema_version" not in history:
+                history["schema_version"] = 2
+            # Save only if the file is still the version we just read
+            condition = {"IfMatch": obj["ETag"]}
+        except ClientError as e:
+            # Only a missing file means "new user". Anything else must stop here,
+            # or we'd save an empty history over the real one.
+            if e.response["Error"]["Code"] != "NoSuchKey":
+                raise
+            history = {"schema_version": 2, "messages": []}
+            # Save only if the file still doesn't exist
+            condition = {"IfNoneMatch": "*"}
 
-    # Append new message
-    history["messages"].append(new_message)
+        history["messages"].append(new_message)
 
-    # Save back to S3
-    _s3().put_object(
-        Bucket=bucket,
-        Key=key,
-        Body=json.dumps(history),
-        ContentType="application/json"
-    )
+        try:
+            _s3().put_object(
+                Bucket=bucket,
+                Key=key,
+                Body=json.dumps(history),
+                ContentType="application/json",
+                **condition,
+            )
+            return
+        except ClientError as e:
+            if e.response["Error"]["Code"] not in ("PreconditionFailed", "ConditionalRequestConflict"):
+                raise
+
+    raise RuntimeError("Could not save chat message: too many simultaneous saves")
 
 
 def get_conversation_history(user_id: str, bucket: str, limit: int = 20) -> list:
