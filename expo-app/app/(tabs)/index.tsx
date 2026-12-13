@@ -35,7 +35,6 @@ import {
 import { WaveBackground } from '../../components/WaveBackground';
 import { BottomInputBar } from '../../components/BottomInputBar';
 import { MaskedAmount } from '../../components/MaskedText';
-import { AnimatedScreen } from '../../components/AnimatedScreen';
 import { useTheme, type Theme } from '../../contexts/ThemeContext';
 
 export default function ScanScreen() {
@@ -130,15 +129,15 @@ export default function ScanScreen() {
 
   if (!permission) {
     return (
-      <AnimatedScreen style={styles.container}>
+      <View style={styles.container}>
         <LinearGradient colors={t.gradients.main} style={StyleSheet.absoluteFill} />
-      </AnimatedScreen>
+      </View>
     );
   }
 
   if (!permission.granted) {
     return (
-      <AnimatedScreen style={styles.container}>
+      <View style={styles.container}>
         <LinearGradient colors={t.gradients.main} style={StyleSheet.absoluteFill} />
         <View style={styles.centered}>
           <Text style={styles.permissionText}>Camera access is needed to scan products</Text>
@@ -146,14 +145,14 @@ export default function ScanScreen() {
             <Text style={styles.permissionButtonText}>Grant Permission</Text>
           </TouchableOpacity>
         </View>
-      </AnimatedScreen>
+      </View>
     );
   }
 
   // Show scan result screen
   if (showResult && scan.analysisResult) {
     return (
-      <AnimatedScreen style={styles.container}>
+      <View style={styles.container}>
         <WaveBackground prefix="scan" />
 
         {/* Header */}
@@ -311,12 +310,12 @@ export default function ScanScreen() {
           featureKey="blueprint"
           description="See the full context behind your spending patterns and get a personalised action plan."
         />
-      </AnimatedScreen>
+      </View>
     );
   }
 
   return (
-    <AnimatedScreen style={styles.container}>
+    <View style={styles.container}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -468,7 +467,7 @@ export default function ScanScreen() {
         source="scan"
       />
       </KeyboardAvoidingView>
-    </AnimatedScreen>
+    </View>
   );
 }
 

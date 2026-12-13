@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoonModal } from '../components/ComingSoonModal';
 import { BackArrowIcon } from '../components/icons';
 import { WaveBackground } from '../components/WaveBackground';
-import { AnimatedScreen } from '../components/AnimatedScreen';
 import { useTheme, type Theme } from '../contexts/ThemeContext';
 
 const highlights = [
@@ -28,7 +27,7 @@ export default function AnalyticsScreen() {
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <AnimatedScreen style={styles.container}>
+    <View style={styles.container}>
       <WaveBackground prefix="analytics" />
 
       <View style={[styles.header, { paddingTop: insets.top + 18 }]}> 
@@ -78,7 +77,7 @@ export default function AnalyticsScreen() {
         featureKey="analytics"
         description="Deep insights into your spending patterns, with personalised recommendations based on your OCEAN profile."
       />
-    </AnimatedScreen>
+    </View>
   );
 }
 

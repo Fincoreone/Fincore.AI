@@ -61,7 +61,7 @@ export const BottomInputBar = forwardRef<TextInput, BottomInputBarProps>(functio
   const [navVisible, setNavVisible] = useState(false);
   const navAnim = useRef(new Animated.Value(0)).current;
 
-  const toggleNav = useCallback((show: boolean, callback?: () => void) => {
+  const toggleNav = useCallback((show: boolean) => {
     if (show) {
       setNavVisible(true);
       Animated.timing(navAnim, {
@@ -76,21 +76,19 @@ export const BottomInputBar = forwardRef<TextInput, BottomInputBarProps>(functio
         useNativeDriver: true,
       }).start(() => {
         setNavVisible(false);
-        callback?.();
       });
     }
   }, [navAnim]);
 
   const handleNavPress = (screen: 'profile' | 'faith' | 'scan') => {
-    if (screen === activeScreen) {
-      toggleNav(false);
-    } else {
-      toggleNav(false, () => onNavigate(screen));
-    }
+    // Navigate straight away rather than after the menu has slid shut
+    toggleNav(false);
+    if (screen !== activeScreen) onNavigate(screen);
   };
 
   const handleComingSoonPress = (feature: 'banking' | 'analytics') => {
-    toggleNav(false, () => onComingSoon(feature));
+    toggleNav(false);
+    onComingSoon(feature);
   };
 
   const handleSend = () => {

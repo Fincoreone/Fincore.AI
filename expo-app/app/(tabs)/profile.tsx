@@ -39,7 +39,6 @@ import {
 } from '../../components/icons';
 import { WaveBackground } from '../../components/WaveBackground';
 import { BottomInputBar } from '../../components/BottomInputBar';
-import { AnimatedScreen } from '../../components/AnimatedScreen';
 import { buildOceanTraits } from '../../lib/traits';
 import { useTheme, type Theme } from '../../contexts/ThemeContext';
 
@@ -175,7 +174,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <AnimatedScreen style={styles.container}>
+    <View style={styles.container}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -556,7 +555,7 @@ export default function ProfileScreen() {
         />
       </Modal>
       </KeyboardAvoidingView>
-    </AnimatedScreen>
+    </View>
   );
 }
 

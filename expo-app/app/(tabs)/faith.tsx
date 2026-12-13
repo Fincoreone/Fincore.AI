@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
   Platform,
   Image,
   TextInput,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,7 +33,6 @@ import type { ChatSession } from '../../hooks/useChatHistory';
 import { MenuIcon, PlusIcon } from '../../components/icons';
 import { WaveBackground } from '../../components/WaveBackground';
 import { BottomInputBar } from '../../components/BottomInputBar';
-import { AnimatedScreen } from '../../components/AnimatedScreen';
 import { useTheme, type Theme } from '../../contexts/ThemeContext';
 import { useSounds } from '../../lib/sounds';
 
@@ -354,6 +355,26 @@ export default function FaithScreen() {
     stats.streaming = streaming;
   }, [chatMessages]);
 
+  // Follow Faith's reply as it grows, unless the user has scrolled up to read.
+  // Only touch events update this, so our own scrolling can't turn it off.
+  const followReplyRef = useRef(true);
+  const stopFollowing = () => {
+    followReplyRef.current = false;
+  };
+  const followIfAtBottom = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    followReplyRef.current =
+      contentSize.height - contentOffset.y - layoutMeasurement.height < 80;
+  };
+
+  // Sending a message, starting a chat or opening an old one goes to the end
+  const lastMessage = chatMessages[chatMessages.length - 1];
+  useLayoutEffect(() => {
+    if (isLoadingSession || !lastMessage || lastMessage.role === 'user') {
+      followReplyRef.current = true;
+    }
+  }, [isLoadingSession, lastMessage?.id, lastMessage?.role]);
+
   const showEmpty = chatMessages.length === 0 && !isTyping && !isLoadingSession;
 
   const handleSuggestion = (text: string) => {
@@ -423,7 +444,7 @@ export default function FaithScreen() {
   };
 
   return (
-    <AnimatedScreen style={styles.container}>
+    <View style={styles.container}>
       {/* Wave background */}
       <WaveBackground prefix="faith" />
 
@@ -503,7 +524,14 @@ export default function FaithScreen() {
             ref={scrollRef}
             style={styles.messagesContainer}
             contentContainerStyle={styles.messagesContent}
-            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+            onScrollBeginDrag={stopFollowing}
+            onScrollEndDrag={followIfAtBottom}
+            onMomentumScrollEnd={followIfAtBottom}
+            // Not animated: the text grows many times a second, and restarting
+            // a scroll animation each time is what made replies look choppy.
+            onContentSizeChange={() => {
+              if (followReplyRef.current) scrollRef.current?.scrollToEnd({ animated: false });
+            }}
             showsVerticalScrollIndicator={false}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
@@ -588,7 +616,7 @@ export default function FaithScreen() {
         onNewChat={handleNewChat}
         source="faith"
       />
-    </AnimatedScreen>
+    </View>
   );
 }
 
