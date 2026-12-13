@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
-import { usePreferences } from '../contexts/PreferencesContext';
 
 /**
  * UI sound effects. Mirrors lib/haptics.ts: every play function checks the
@@ -66,25 +65,32 @@ interface PlayOptions {
   force?: boolean;
 }
 
-export function useSounds() {
-  const { prefs } = usePreferences();
-  const enabled = prefs.soundEffects;
+// Kept in sync by PreferencesContext and read on tap, so screens don't have
+// to subscribe to the preferences. See lib/haptics.ts.
+let soundsEnabled = true;
 
+export function setSoundsEnabled(enabled: boolean): void {
+  soundsEnabled = enabled;
+}
+
+const gated = (name: SoundName) => (opts?: PlayOptions) => {
+  if (!soundsEnabled && !opts?.force) return;
+  playSound(name);
+};
+
+const sounds = {
+  playSend: gated('send'),
+  playCapture: gated('capture'),
+  playToggle: gated('toggle'),
+  playSuccess: gated('success'),
+};
+
+export function useSounds() {
   // Preload on first mount of any consumer so the first tap isn't delayed
   // by decoding. Cheap no-op after the first call.
   useEffect(() => {
-    if (enabled) ensurePlayers();
-  }, [enabled]);
+    if (soundsEnabled) ensurePlayers();
+  }, []);
 
-  const gated = (name: SoundName) => (opts?: PlayOptions) => {
-    if (!enabled && !opts?.force) return;
-    playSound(name);
-  };
-
-  return {
-    playSend: gated('send'),
-    playCapture: gated('capture'),
-    playToggle: gated('toggle'),
-    playSuccess: gated('success'),
-  };
+  return sounds;
 }

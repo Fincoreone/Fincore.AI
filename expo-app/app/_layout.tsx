@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { UserProvider, useUser } from '../contexts/UserContext';
@@ -11,7 +11,6 @@ import { LockScreen } from '../components/LockScreen';
 function AppContent() {
   const { isLocked, isLoaded, setUserId } = useSecurity();
   const { userId } = useUser();
-  const t = useTheme();
 
   useEffect(() => {
     setUserId(userId);
@@ -22,6 +21,14 @@ function AppContent() {
   if (isLocked) {
     return <LockScreen />;
   }
+
+  return <AppNavigator userId={userId} />;
+}
+
+// Memoised because AppContent re-renders on every security setting change, and
+// without this each toggle would redraw the whole app.
+const AppNavigator = memo(function AppNavigator({ userId }: { userId: string | null }) {
+  const t = useTheme();
 
   return (
     <NotificationProvider userId={userId}>
@@ -37,7 +44,7 @@ function AppContent() {
       </Stack>
     </NotificationProvider>
   );
-}
+});
 
 /**
  * Preferences must resolve before the theme (it holds the Light/Dark/System
