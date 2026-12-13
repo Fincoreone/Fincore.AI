@@ -952,6 +952,21 @@ async def analyze(request: Request, req: AnalyzeRequest, user_id: str = Depends(
         )
         analysis = AnalysisResult(**result)
 
+        # Keep the photo too, so the app doesn't have to send it a second time
+        photo_key = f"users/{user_id}/scans/{scan_id}/original.jpg"
+        try:
+            await asyncio.to_thread(
+                _s3().put_object,
+                Bucket=BUCKET,
+                Key=photo_key,
+                Body=base64.b64decode(req.image_base64),
+                ContentType=req.media_type,
+            )
+            region = os.getenv("AWS_REGION", "eu-west-2")
+            result["image_url"] = f"https://{BUCKET}.s3.{region}.amazonaws.com/{photo_key}"
+        except Exception as e:
+            logger.error(f"Failed to save scan photo to S3: {e}")
+
         # Save scan to S3
         key = f"users/{user_id}/scans/{scan_id}.json"
         from datetime import datetime

@@ -133,13 +133,6 @@ export function useScan({ userId }: UseScanOptions = {}): UseScanReturn {
           });
         }
 
-        if (data.scan_id && userId) {
-          apiPost('/upload-scan-image', {
-            image_base64: base64,
-            scan_id: data.scan_id,
-          }).catch(() => {});
-        }
-
         return result;
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Analysis failed';
